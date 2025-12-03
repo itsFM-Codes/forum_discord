@@ -1,0 +1,85 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model GuildSettings {
+  id              String    @id @default(cuid())
+  guildId         String    @unique
+  modRoleId       String?
+  logChannelId    String?
+  muteRoleId      String?
+  automodEnabled  Boolean   @default(false)
+  automodConfig   String?   // JSON string for automod rules
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Infraction {
+  id            String    @id @default(cuid())
+  guildId       String
+  userId        String
+  moderatorId   String
+  type          String    // warn, mute, kick, ban, etc.
+  reason        String?
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime?
+  active        Boolean   @default(true)
+  appealed      Boolean   @default(false)
+  appealReason  String?
+  
+  @@index([guildId, userId])
+  @@index([guildId, active])
+}
+
+model Report {
+  id            String    @id @default(cuid())
+  guildId       String
+  reporterId    String
+  messageId     String?
+  channelId     String
+  messageLink   String?
+  reason        String
+  status        String    @default("pending") // pending, reviewed, resolved
+  reviewedBy    String?
+  reviewedAt    DateTime?
+  createdAt     DateTime  @default(now())
+  
+  @@index([guildId, status])
+}
+
+model ScheduledJob {
+  id          String    @id @default(cuid())
+  guildId     String
+  jobType     String    // unmute, unban, etc.
+  targetId    String    // user ID
+  payload     String?   // JSON for additional data
+  runAt       DateTime
+  executed    Boolean   @default(false)
+  executedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  
+  @@index([executed, runAt])
+  @@index([guildId, jobType])
+}
+
+model AutoModRule {
+  id            String    @id @default(cuid())
+  guildId       String
+  ruleName      String    // spam, invites, badwords, caps, etc.
+  enabled       Boolean   @default(true)
+  threshold     Int?      // For spam detection, caps percentage, etc.
+  config        String?   // JSON for rule-specific config
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  @@unique([guildId, ruleName])
+  @@index([guildId, enabled])
+}

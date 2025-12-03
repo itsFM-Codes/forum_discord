@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  bot:
+    build: .
+    container_name: forum-moderator-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./dev.db:/app/dev.db
+      - ./logs:/app/logs
+    depends_on:
+      - db
+
+  # Optional: PostgreSQL for production
+  db:
+    image: postgres:16-alpine
+    container_name: forum-bot-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: forumbot
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-changeme}
+      POSTGRES_DB: forumbot
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+volumes:
+  postgres_data:
